@@ -1,0 +1,235 @@
+<div class="modal-overlay">
+  <div class="modal-container">
+
+    <!-- Header -->
+    <div class="modal-header">
+      <h2 class="modal-title">{{ isEditMode ? 'Edit Ticket' : 'Add Ticket' }}</h2>
+      <button class="close-btn" type="button" (click)="close()">×</button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <form (ngSubmit)="saveTicket()" #ticketForm="ngForm">
+
+        <!-- Title (Issue) -->
+        <div class="form-group">
+          <label class="form-label">Team</label>
+          <input
+            class="form-input"
+            type="text"
+            [(ngModel)]="ticket.issue"
+            name="issue"
+            placeholder="What needs to be done?"
+          />
+        </div>
+
+        <!-- Row: Team  | Type (Priority icon driven) | Priority -->
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label">Team <span class="req">*</span></label>
+            <div class="custom-select-wrapper">
+              <select class="form-select" [(ngModel)]="selectedTeamId" name="team">
+                <option value="" disabled>Select team...</option>
+                <option *ngFor="let t of teams" [value]="t.docid">
+                  {{ t.teamname }}
+                </option>
+              </select>
+            </div>
+            <span class="error-msg" *ngIf="submitted && !selectedTeamId">Team is required.</span>
+            </div>
+
+
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <div class="custom-select-wrapper">
+              <select class="form-select" [(ngModel)]="ticket.type" name="type">
+                <option value="bug">🐛 Bug</option>
+                <option value="feature">✨ Feature</option>
+                <option value="task">✅ Task</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Priority <span class="req">*</span></label>
+            <div class="custom-select-wrapper">
+              <select class="form-select" [(ngModel)]="ticket.priority" name="priority">
+                <option value="Nice to have">Nice to have</option>
+                <option value="Important">Important</option>
+                <option value="Urgent">Urgent</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+            <span class="error-msg" *ngIf="submitted && !ticket.priority">Priority is required.</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea
+            class="form-textarea"
+            [(ngModel)]="ticket.description"
+            name="description"
+            placeholder="Details…"
+            rows="3"
+          ></textarea>
+        </div>
+
+        <!-- Row: Software | Screen/Page | Status -->
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label">Software <span class="req">*</span></label>
+            <div class="custom-select-wrapper">
+              <select class="form-select" [(ngModel)]="ticket.software" name="software">
+                <option *ngFor="let software of softwareList$ | async" [value]="software.name">
+                  {{ software.name }}
+                </option>
+              </select>
+            </div>
+            <span class="error-msg" *ngIf="submitted && !ticket.software">Software is required.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Screen / Page</label>
+            <input
+              class="form-input"
+              type="text"
+              [(ngModel)]="ticket.screen"
+              name="screen"
+              placeholder="/auth/login"
+            />
+          </div>
+
+          <!-- <div class="form-group">
+            <label class="form-label">Status <span class="req">*</span></label>
+            <div class="custom-select-wrapper">
+              <select class="form-select" [(ngModel)]="ticket.status" name="status">
+                <option *ngFor="let status of ticketStatuses$ | async" [value]="status.name">
+                  {{ status.name }}
+                </option>
+              </select>
+            </div>
+          </div> -->
+          <div class="form-group">
+            <label class="form-label">Reported By <span class="req">*</span></label>
+            <input
+              class="form-input"
+              type="text"
+              [(ngModel)]="reportedBySearchText"
+              [matAutocomplete]="reportedByAuto"
+              name="reportedBy"
+              (input)="filterReportedByUsers()"
+              placeholder="Type to search..."
+            />
+            <mat-autocomplete #reportedByAuto="matAutocomplete" (optionSelected)="onReportedBySelected($event)">
+              <mat-option *ngFor="let user of filteredReportedByUsers" [value]="user">
+                {{ user.name }}
+              </mat-option>
+            </mat-autocomplete>
+            <span class="error-msg" *ngIf="submitted && !ticket.reportedBy">Reported By is required.</span>
+          </div>
+        </div>
+
+        <!-- Category checkboxes -->
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <div class="checkbox-grid">
+            <label class="cb-option" *ngFor="let c of ticketCategories$ | async">
+              <input
+                type="checkbox"
+                [value]="c.name"
+                [checked]="ticket.category.includes(c.name)"
+                (change)="onCheckboxChange($event, c.name)"
+              />
+              <span>{{ c.name }}</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Assigned To -->
+        <div class="form-group">
+          <label class="form-label">Assigned To <span class="req">*</span></label>
+          <input
+            class="form-input"
+            type="text"
+            [(ngModel)]="assignedToSearchText"
+            [matAutocomplete]="assignedToAuto"
+            name="assignedTo"
+            (input)="filterAssignedToUsers()"
+            placeholder="Type to search users..."
+          />
+          <mat-autocomplete #assignedToAuto="matAutocomplete" (optionSelected)="onAssignedToSelected($event)">
+            <mat-option *ngFor="let user of filteredAssignedToUsers" [value]="user">
+              {{ user.name }}
+            </mat-option>
+          </mat-autocomplete>
+          <span class="error-msg" *ngIf="submitted && (!ticket.assignedTo || ticket.assignedTo.length === 0)">Assigned To is required.</span>
+
+          <!-- Chips -->
+          <div class="chips-wrap" *ngIf="ticket.assignedTo.length > 0">
+            <span class="chip" *ngFor="let userId of ticket.assignedTo">
+              {{ getUserNameById(userId) }}
+              <button type="button" class="chip-remove" (click)="removeAssignedUser(userId)">×</button>
+            </span>
+          </div>
+        </div>
+
+        <!-- Set Reminder -->
+        <div class="reminder-row">
+          <label class="cb-option">
+            <input type="checkbox" [(ngModel)]="reminderEnabled" name="reminderEnabled" />
+            <span>Set Reminder</span>
+          </label>
+          <div class="reminder-fields" *ngIf="reminderEnabled">
+            <input class="form-input" type="date" [(ngModel)]="reminderDate" name="reminderDate" />
+            <input class="form-input" type="time" [(ngModel)]="reminderTime" name="reminderTime" value="10:00" />
+          </div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="form-group">
+          <label class="form-label">Attachments</label>
+          <div class="upload-area" (click)="fileInput.click()">
+            <span class="upload-icon">☁</span>
+            <p class="upload-text">Drag & drop or click to browse</p>
+            <input #fileInput type="file" style="display:none" accept="image/*,video/*" (change)="onMediaSelected($event)" />
+          </div>
+
+          <!-- Preview -->
+          <div class="media-preview" *ngIf="mediaPreviewUrl">
+            <a *ngIf="isImage" [href]="mediaPreviewUrl" target="_blank" rel="noopener noreferrer">
+              <img [src]="mediaPreviewUrl" class="preview-img" />
+            </a>
+            <a *ngIf="!isImage" [href]="mediaPreviewUrl" target="_blank" rel="noopener noreferrer">
+              <video [src]="mediaPreviewUrl" width="260" controls class="preview-img"></video>
+            </a>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea
+            class="form-textarea"
+            [(ngModel)]="ticket.notes"
+            name="notes"
+            placeholder="Context…"
+            rows="3"
+          ></textarea>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button *ngIf="isEditMode" type="button" class="btn-del" (click)="confirmDelete()">Delete</button>
+      <button class="btn-cancel" type="button" (click)="close()">Cancel</button>
+      <button class="btn-create" type="button" (click)="saveTicket()" [disabled]="isSaving">
+        {{ isSaving ? 'Saving...' : (isEditMode ? 'Update' : 'Save') }}
+      </button>
+    </div>
+
+  </div>
+</div>

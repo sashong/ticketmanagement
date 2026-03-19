@@ -1,0 +1,79 @@
+<div class="login-container">
+
+  <!-- Sign-Up Form -->
+  <!-- <div *ngIf="showSignUp">
+    <h2 class="login-heading">Sign Up</h2>
+    <form (ngSubmit)="onSignUp()">
+      <input
+        type="text"
+        placeholder="Name"
+        [(ngModel)]="signUpData.name"
+        name="name"
+        required
+        class="input-field"
+      />
+      <input
+        type="email"
+        placeholder="Email"
+        [(ngModel)]="signUpData.email"
+        name="email"
+        required
+        class="input-field"
+      />
+      <input
+        type="password"
+        placeholder="Password"
+        [(ngModel)]="signUpData.password"
+        name="password"
+        required
+        class="input-field"
+        minlength="6"
+      />
+      <button type="submit" class="login-button">OK</button>
+    </form>
+    <a href="javascript:void(0);" (click)="switchToLogin()" class="signup-link">Already a member? Login</a>
+  </div> -->
+
+  <!-- Login Form -->
+  <div *ngIf="showLogin">
+    <h2 class="login-heading">Login</h2>
+    <form (ngSubmit)="onLogin()">
+      <input
+        type="email"
+        placeholder="Email"
+        [(ngModel)]="loginData.email"
+        name="email"
+        required
+        class="input-field"
+      />
+      <!-- Password field with eye icon -->
+      <div class="password-container">
+        <input
+          [type]="showPassword ? 'text' : 'password'"
+          placeholder="Password"
+          [(ngModel)]="loginData.password"
+          name="password"
+          required
+          class="input-field password-input"
+          minlength="6"
+        />
+        <button 
+          type="button" 
+          class="eye-button"
+          (click)="togglePasswordVisibility()"
+        >
+          <svg *ngIf="!showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+          <svg *ngIf="showPassword" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+      <button type="submit" class="login-button">Login</button>
+    </form>
+  </div>
+
+</div>

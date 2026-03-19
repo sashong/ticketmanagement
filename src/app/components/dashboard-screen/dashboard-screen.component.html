@@ -1,0 +1,461 @@
+<div class="dashboard-container">
+
+  <!-- Header -->
+  <!-- <div class="header">
+    <div class="header-left">
+      <div class="app-logo">
+        <span class="logo-icon">🎯</span>
+        <h1 class="app-title">TeamTrack</h1>
+      </div>
+    </div>
+    <div class="header-center">
+      <div class="search-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+        <input type="text" [(ngModel)]="filterText" (input)="applyFilter()" placeholder="Search tickets..." />
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn-scope" [class.active]="!isMyTicketsActive" (click)="clearMyTickets()">
+        All Tickets <span class="scope-cnt">{{ totalAllCount }}</span>
+      </button>
+      <button class="btn-scope" [class.active]="isMyTicketsActive" (click)="filterMyTickets()">
+        My Tickets <span class="scope-cnt">{{ myTicketsCount }}</span>
+      </button>
+      <button class="btn-primary" mat-raised-button (click)="openAddTicketModal()">+ New Ticket</button>
+      <button class="btn-primary" mat-raised-button (click)="openAddTeamModal()">+ Create Team</button>
+      <div class="user-section">
+        <div class="user-icon" (click)="toggleLogoutMenu($event)">👤</div>
+        <div *ngIf="showLogout" class="logout-menu">
+          <button (click)="logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div> -->
+
+  <div class="hdr">
+    <div class="hdr-logo">A & H</div>
+    <div class="hdr-right">
+      <div class="search-bar">
+        <span class="material-icons" style="font-size:17px;color:var(--muted)">search</span>
+        <input type="text" id="searchInput" placeholder="Search tickets…" oninput="applyFilters()">
+      </div>
+      <button class="btn-primary" mat-raised-button (click)="openAddTicketModal()">+ New Ticket</button>
+      <div class="user-section">
+        <div class="user-icon" (click)="toggleLogoutMenu($event)">👤</div>
+        <div *ngIf="showLogout" class="logout-menu">
+          <button (click)="logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout -->
+  <div class="main-layout">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+
+  <!-- FIXED TOP — Teams (never scrolls) -->
+  <div class="sidebar-teams-fixed">
+    <div class="section-label">
+      <span>Teams</span>
+      <button class="label-action-btn" (click)="openAddTeamModal()">+ New</button>
+    </div>
+    <div class="nav-item"
+      [class.active]="selectedTeam === null || selectedTeam === 'all'"
+      (click)="clearTeamFilter()">
+      <span class="team-dot" style="background:#94a3b8"></span>
+      <span class="nav-item-label">All Teams</span>
+      <span class="nav-item-count">{{ getTotalCount() }}</span>
+    </div>
+    <div class="nav-item" *ngFor="let team of myTeams"
+      [class.active]="selectedTeam === team.docid"
+      (click)="filterByTeam(team.docid)">
+      <span class="team-dot" [style.background]="team.color || '#6366f1'"></span>
+      <span class="nav-item-label">{{ team.teamname }}</span>
+      <span class="nav-item-count">{{ getTeamCount(team.docid) }}</span>
+      <button class="edit-team-btn" *ngIf="isAdmin" (click)="openEditTeam(team, $event)">
+        <span class="material-icons" style="font-size:13px">edit</span>
+      </button>
+    </div>
+    <div class="nav-item"
+      [class.active]="selectedTeam === 'unassigned'"
+      (click)="filterByTeam('unassigned')">
+      <span class="team-dot" style="background:#94a3b8"></span>
+      <span class="nav-item-label">Unassigned</span>
+      <span class="nav-item-count">{{ getUnassignedCount() }}</span>
+    </div>
+    <div class="other-teams-toggle" *ngIf="otherTeams.length" (click)="toggleOtherTeams()">
+      <span class="material-icons" style="font-size:14px">groups</span>
+      Other Teams
+      <span class="material-icons chevron" [class.open]="otherTeamsOpen">expand_more</span>
+    </div>
+    <div class="other-teams-body" [class.open]="otherTeamsOpen">
+      <div class="nav-item" *ngFor="let team of otherTeams"
+        [class.active]="selectedTeam === team.docid"
+        (click)="filterByTeam(team.docid)">
+        <span class="team-dot" [style.background]="team.color || '#94a3b8'"></span>
+        <span class="nav-item-label">{{ team.teamname }}</span>
+        <span class="nav-item-count">{{ getTeamCount(team.docid) }}</span>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+  </div>
+
+  <!-- SCROLLABLE BOTTOM — Priority, Category, Bin, Config -->
+  <div class="sidebar-scroll">
+
+    <!-- My Priority -->
+    <div class="sidebar-section">
+      <div class="section-label"><span>My Priority</span></div>
+      <div class="nav-item" [class.active]="selectedPriority === 'Critical'"
+        (click)="onPriorityClick('Critical', $event)">
+        <span class="priority-dot critical"></span>
+        <span class="nav-item-label">Critical</span>
+        <span class="nav-item-count">{{ criticalCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedPriority === 'Urgent'"
+        (click)="onPriorityClick('Urgent', $event)">
+        <span class="priority-dot urgent"></span>
+        <span class="nav-item-label">Urgent</span>
+        <span class="nav-item-count">{{ urgentCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedPriority === 'Important'"
+        (click)="onPriorityClick('Important', $event)">
+        <span class="priority-dot important"></span>
+        <span class="nav-item-label">Important</span>
+        <span class="nav-item-count">{{ importantCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedPriority === 'Nice to have'"
+        (click)="onPriorityClick('Nice to have', $event)">
+        <span class="priority-dot nice"></span>
+        <span class="nav-item-label">Nice to have</span>
+        <span class="nav-item-count">{{ nicetohaveCount }}</span>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- Category -->
+    <div class="sidebar-section">
+      <div class="section-label">
+        <span>Category</span>
+        <button class="label-action-btn" *ngIf="isAdmin && isDeveloper" (click)="openManageCategoryModal()">+</button>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'Bug'" (click)="filterByCategory('Bug')">
+        <span class="nav-item-label">Bug</span>
+        <span class="nav-item-count">{{ bugCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'Feature Request'" (click)="filterByCategory('Feature Request')">
+        <span class="nav-item-label">Feature Request</span>
+        <span class="nav-item-count">{{ featureCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'Loophole'" (click)="filterByCategory('Loophole')">
+        <span class="nav-item-label">Loophole</span>
+        <span class="nav-item-count">{{ loopholeCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'UX Enhancement'" (click)="filterByCategory('UX Enhancement')">
+        <span class="nav-item-label">UX Enhancement</span>
+        <span class="nav-item-count">{{ uxEnhancementCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'Feature Testing'" (click)="filterByCategory('Feature Testing')">
+        <span class="nav-item-label">Feature Testing</span>
+        <span class="nav-item-count">{{ featureTestingCount }}</span>
+      </div>
+      <div class="nav-item" [class.active]="selectedCategory === 'Operator Error'" (click)="filterByCategory('Operator Error')">
+        <span class="nav-item-label">Operator Error</span>
+        <span class="nav-item-count">{{ operatorErrorCount }}</span>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- Bin -->
+    <div class="sidebar-section">
+      <div class="nav-item" (click)="openBin()">
+        <span class="material-icons" style="font-size:15px;color:var(--muted)">delete_outline</span>
+        <span class="nav-item-label">Bin</span>
+        <span class="nav-item-count">{{ deletedCount }}</span>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <!-- Config -->
+    <div class="sidebar-section">
+      <div class="section-label"><span>Config</span></div>
+      <div class="nav-item" (click)="openManageSoftwareModal()">
+        <span class="nav-item-label">Software</span>
+        <span class="material-icons" style="font-size:14px;color:var(--muted)">chevron_right</span>
+      </div>
+      <div class="nav-item" (click)="openManageCategoryModal()">
+        <span class="nav-item-label">Categories</span>
+        <span class="material-icons" style="font-size:14px;color:var(--muted)">chevron_right</span>
+      </div>
+      <button *ngIf="isAdmin && isDeveloper" class="manage-status-btn" (click)="openManageStatusModal()">
+        <span class="material-icons" style="font-size:14px">tune</span> Statuses
+      </button>
+    </div>
+
+  </div><!-- /sidebar-scroll -->
+
+</div><!-- /sidebar -->
+
+    <!-- Main content -->
+    <div class="content-area">
+
+      <!-- Page title + active filters -->
+      <div class="content-top-bar">
+        <div class="content-title">{{ getContentTitle() }}</div>
+        <div class="active-filters-row" *ngIf="activeFilters.length > 0">
+          <span class="filters-label">Filters:</span>
+          <div class="filter-chip" *ngFor="let filter of activeFilters">
+            <span>{{ filter.label }}</span>
+            <button class="filter-chip-remove" (click)="removeFilter(filter.key)">✕</button>
+          </div>
+          <button class="clear-all-filters" (click)="clearAllFilters()">Clear all</button>
+        </div>
+      </div>
+
+      <!-- Kanban columns -->
+      <div class="tickets-container">
+        <div *ngFor="let status of ticketStatuses" class="status-column">
+          <div class="status-header">
+            <span class="status-title">{{ status }}</span>
+            <span class="status-badge" [ngStyle]="{ 'background': getStatusColor(status) }">
+              {{ groupedTicketsByStatus[status].length || 0 }}
+            </span>
+          </div>
+
+          <div class="ticket-list"
+            cdkDropList
+            [id]="'col-' + status.replace(' ', '-')"
+            [cdkDropListData]="groupedTicketsByStatus[status]"
+            [cdkDropListConnectedTo]="connectedDropLists"
+            (cdkDropListDropped)="onTicketDrop($event, status)">
+            <div *ngFor="let ticket of groupedTicketsByStatus[status]"
+              class="ticket-card"
+              cdkDrag
+              [cdkDragData]="ticket"
+              (cdkDragStarted)="onCdkDragStarted()"
+              (mousedown)="onCardMouseDown($event)"
+              (click)="onCardClick(ticket, $event)">
+
+              <!-- View mode -->
+              <ng-container *ngIf="!isEditing(ticket)">
+                <div class="ticket-top-row">
+                  <span class="ticket-number">{{ ticket.ticketNumber || ticket.issue }}</span>
+                  <span class="priority-badge" [ngClass]="{
+                    'critical':     ticket.priority === 'Critical',
+                    'urgent':       ticket.priority === 'Urgent',
+                    'important':    ticket.priority === 'Important',
+                    'nice-to-have': ticket.priority === 'Nice to have' || ticket.priority === 'Nice to Have'
+                  }">{{ ticket.priority }}</span>
+                </div>
+                <div class="ticket-title">{{ ticket.issue }}</div>
+                <div class="ticket-meta">
+                  <span class="meta-team-badge" [style.border-left-color]="getTeamColor(ticket.teamId)">
+                    {{ ticket.software }}
+                  </span>
+                  <span class="meta-type-badge">
+                    <span *ngFor="let cat of ticket.category" class="type-tag">{{ cat }}</span>
+                  </span>
+                </div>
+                <div class="ticket-footer">
+                  <span class="assignee-info">
+                    <span class="material-icons" style="font-size:13px">person</span>
+                    <span *ngIf="ticket.assignedTo?.length > 0; else unassigned">
+                      {{ getAssignedUserNames(ticket.assignedTo) }}
+                    </span>
+                    <ng-template #unassigned>—</ng-template>
+                  </span>
+                  <div class="ticket-actions-inline">
+                    <button *ngIf="canEditTicket(ticket)" class="action-btn" (click)="$event.stopPropagation(); openEditTicketModal(ticket)">Edit</button>
+                    <button *ngIf="(ticket.reportedBy?.id || ticket.reportedBy?.uid || ticket.reportedBy) === currentRoleId"
+                      class="action-btn danger" (click)="deleteTicket(ticket)">Delete</button>
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- Edit mode -->
+              <div *ngIf="isEditing(ticket)" class="edit-mode">
+                <label>Status:
+                  <select [(ngModel)]="editableTicket.status">
+                    <option *ngFor="let s of ticketStatuses" [value]="s">{{ s }}</option>
+                  </select>
+                </label>
+                <label>Assigned To:</label>
+                <div class="assigned-to-edit-section">
+                  <mat-form-field appearance="fill" class="full-width">
+                    <input matInput type="text" [(ngModel)]="assignedToEditSearchText"
+                      [matAutocomplete]="assignedToEditAuto"
+                      (input)="filterAssignedToEditUsers()" placeholder="Type to search users…">
+                    <mat-autocomplete #assignedToEditAuto="matAutocomplete"
+                      (optionSelected)="onAssignedToEditSelected($event)"
+                      [displayWith]="displayAssignedEditUsers">
+                      <mat-option *ngFor="let user of filteredAssignedToEditUsers" [value]="user">
+                        {{ user.name }}
+                      </mat-option>
+                    </mat-autocomplete>
+                  </mat-form-field>
+                  <div class="selected-users-chips" *ngIf="editableTicket.assignedTo?.length > 0">
+                    <mat-chip-set>
+                      <mat-chip *ngFor="let userId of editableTicket.assignedTo" (removed)="removeAssignedEditUser(userId)">
+                        {{ getUserNameById(userId) }}
+                        <button matChipRemove><mat-icon>cancel</mat-icon></button>
+                      </mat-chip>
+                    </mat-chip-set>
+                  </div>
+                </div>
+                <label>Category:</label>
+                <div class="category-multiselect">
+                  <label *ngFor="let category of ticketCategories">
+                    <input type="checkbox" [value]="category"
+                      [checked]="editableTicket.category?.includes(category)"
+                      (change)="toggleEditCategory(category)" />
+                    {{ category }}
+                  </label>
+                </div>
+                <label>Notes:
+                  <textarea [(ngModel)]="editableTicket.notes"></textarea>
+                </label>
+                <div class="edit-actions">
+                  <button class="btn-cancel" (click)="cancelEdit()">Cancel</button>
+                  <button class="btn-save" (click)="saveTicket(ticket)">Save</button>
+                </div>
+              </div>
+
+            </div><!-- /ticket-card -->
+
+            <p *ngIf="!groupedTicketsByStatus[status]?.length" class="no-tickets">No tickets</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content-area -->
+  </div><!-- /main-layout -->
+
+  <!-- Manage Status Modal -->
+  <div *ngIf="showManageStatusModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Manage Ticket Statuses</h3>
+      <ul>
+        <li *ngFor="let status of ticketStatuses; let i = index" class="modal-list-item">
+          <span *ngIf="editingStatusIndex !== i">{{ status }}</span>
+          <input *ngIf="editingStatusIndex === i" [(ngModel)]="editedStatusName"
+            (keydown)="handleStatusKeydown($event)" (blur)="cancelEditStatus()" autofocus />
+        </li>
+      </ul>
+      <input type="text" [(ngModel)]="newStatus" placeholder="New status…" (keyup.enter)="addNewStatus()" />
+      <div class="modal-footer">
+        <button class="btn-modal-sec" (click)="closeManageStatusModal()">Close</button>
+        <button class="btn-modal-pri" (click)="addNewStatus()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Category Modal -->
+  <div *ngIf="showManageCategoryModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Manage Ticket Categories</h3>
+      <ul>
+        <li *ngFor="let category of ticketCategories; let i = index" class="modal-list-item">
+          <span *ngIf="editingCategoryIndex !== i">{{ category }}</span>
+          <input *ngIf="editingCategoryIndex === i" [(ngModel)]="editedCategoryName"
+            (keydown)="handleCategoryKeydown($event)" (blur)="cancelEditCategory()" autofocus />
+        </li>
+      </ul>
+      <input type="text" [(ngModel)]="newCategory" placeholder="New category…" (keyup.enter)="addNewCategory()" />
+      <div class="modal-footer">
+        <button class="btn-modal-sec" (click)="closeManageCategoryModal()">Close</button>
+        <button class="btn-modal-pri" (click)="addNewCategory()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Software Modal -->
+  <div *ngIf="showManageSoftwareModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3>Manage Software</h3>
+      <ul>
+        <li *ngFor="let software of ticketSoftware; let i = index" class="modal-list-item">
+          <span *ngIf="editingSoftwareIndex !== i">{{ software }}</span>
+          <input *ngIf="editingSoftwareIndex === i" [(ngModel)]="editedSoftwareName"
+            (keydown)="handleSoftwareKeydown($event)" (blur)="cancelEditSoftware()" autofocus />
+          <button *ngIf="editingSoftwareIndex !== i" class="icon-btn" (click)="startEditingSoftware(i)">🖊️</button>
+        </li>
+      </ul>
+      <input type="text" [(ngModel)]="newSoftware" placeholder="New software…" (keyup.enter)="addNewSoftware()" />
+      <div class="modal-footer">
+        <button class="btn-modal-sec" (click)="closeManageSoftwareModal()">Close</button>
+        <button class="btn-modal-pri" (click)="addNewSoftware()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showBinModal" class="modal-overlay" (click)="closeBin()">
+    <div class="modal-box wide" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>🗑️ Bin — Deleted Tickets</h3>
+        <button class="modal-close-btn" (click)="closeBin()">✕</button>
+      </div>
+      <div class="bin-filter-row">
+        <label>Team:</label>
+        <select [(ngModel)]="binTeamFilter">
+          <option value="all">All Teams</option>
+          <option *ngFor="let team of myTeams" [value]="team.docid">{{ team.teamname }}</option>
+        </select>
+      </div>
+      <div class="bin-table-wrap">
+        <table class="bin-table" *ngIf="getFilteredBinTickets().length > 0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Team</th>
+              <th>Software</th>
+              <th>Priority</th>
+              <th>Deleted At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ticket of getFilteredBinTickets()">
+              <td class="bin-id">{{ ticket.ticketNumber || (ticket.id | slice:0:8) }}</td>
+              <td>{{ ticket.issue || ticket.title }}</td>
+              <td>{{ getBinTeamName(ticket.teamId) }}</td>
+              <td>{{ ticket.software || '—' }}</td>
+              <td>
+                <span class="priority-badge" [ngClass]="{
+                  'critical':     ticket.priority === 'Critical',
+                  'urgent':       ticket.priority === 'Urgent',
+                  'important':    ticket.priority === 'Important',
+                  'nice-to-have': ticket.priority === 'Nice to have' || ticket.priority === 'Nice to Have'
+                }">{{ ticket.priority }}</span>
+              </td>
+              <td class="bin-date">
+                {{ ticket.deletedAt?.toDate ? (ticket.deletedAt.toDate() | date:'dd MMM yyyy') : '—' }}
+              </td>
+              <td>
+                <button class="btn-restore" (click)="restoreTicket(ticket)">Restore</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="bin-empty" *ngIf="getFilteredBinTickets().length === 0">
+          <span>🗑️</span>
+          <p>Bin is empty</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal-sec" (click)="closeBin()">Close</button>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- closing .dashboard-container -->
+

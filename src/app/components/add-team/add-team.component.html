@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>Create Team</h2>
+
+<mat-dialog-content>
+
+  <mat-form-field appearance="outline" style="width: 100%;">
+    <mat-label>Team Name</mat-label>
+    <input matInput [(ngModel)]="teamname" />
+  </mat-form-field>
+
+  <h4>Team Members</h4>
+
+  <mat-form-field appearance="outline" style="width: 100%;">
+    <input
+      matInput
+      [(ngModel)]="teamMemberSearchText"
+      (input)="filterTeamMembers()"
+      [matAutocomplete]="auto"
+      placeholder="Add Members"
+    />
+
+    <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayUserName" (optionSelected)="onTeamMemberSelected($event)">
+      <mat-option *ngFor="let user of filteredTeamMembers" [value]="user">
+        {{ user.name }}
+      </mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+
+  <mat-chip-listbox *ngIf="teamMembers.length">
+    <mat-chip *ngFor="let id of teamMembers" (removed)="removeTeamMember(id)" removable>
+      {{ getUserNameById(id) }}
+      <button matChipRemove>✕</button>
+    </mat-chip>
+  </mat-chip-listbox>
+
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">Cancel</button>
+  <button mat-raised-button color="primary"
+          (click)="createTeam()"
+          [disabled]="loading">
+    {{ loading ? 'Creating...' : 'Create Team' }}
+  </button>
+</mat-dialog-actions>

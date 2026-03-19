@@ -1,0 +1,104 @@
+
+<div class="dialog-header">
+  <h2 mat-dialog-title>Ticket Details</h2>
+  <button class="close-button" (click)="close()">×</button>
+</div>
+
+<mat-dialog-content class="dialog-content">
+  <div class="ticket-details">
+    <div class="detail-row">
+      <strong>Software:</strong>
+      <span>{{ data.ticket.software || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Issue:</strong>
+      <span>{{ data.ticket.issue || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Priority:</strong>
+      <span>{{ data.ticket.priority || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Assigned To:</strong>
+      <span>
+        <ng-container *ngIf="getAssignedToNames().length > 0">
+          {{ getAssignedToNames().join(', ') }}
+        </ng-container>
+        <ng-container *ngIf="getAssignedToNames().length === 0">
+          Unassigned
+        </ng-container>
+      </span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Category:</strong>
+      <span>{{ getCategoryString() || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Screen:</strong>
+      <span>{{ data.ticket.screen || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Description:</strong>
+      <span class="description">{{ data.ticket.description || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Date:</strong>
+      <span>{{ data.ticket.date || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Reported By:</strong>
+      <span>{{ getReportedByName() || 'Unknown' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Status:</strong>
+      <span>{{ data.ticket.status || 'N/A' }}</span>
+    </div>
+    
+    <div class="detail-row">
+      <strong>Status Log:</strong>
+      <span>
+        <div *ngIf="data.statusLogs && data.statusLogs.length > 0; else noLogs" class="status-log-container">
+          <ul class="status-log-list">
+            <li *ngFor="let log of data.statusLogs">
+              <span class="log-date">Changed On:
+                {{ log.changedAt?.toDate ? (log.changedAt.toDate() | date:'dd-MMM-yyyy hh:mm a') : (log.changedAt | date:'dd-MMM-yyyy hh:mm a') }}
+              </span>
+              <span class="log-detail">Old Status: {{ log.oldStatus }}</span>
+            </li>
+          </ul>
+        </div>
+        
+        <ng-template #noLogs>
+          <span class="no-log">No status changes recorded yet.</span>
+        </ng-template>
+      </span>
+    </div>
+    
+    
+    <div class="detail-row">
+      <strong>Notes:</strong>
+      <span class="notes">{{ data.ticket.notes || 'No notes' }}</span>
+    </div>
+    
+    <div class="detail-row media-row" *ngIf="data.ticket.mediaUrl">
+      <strong>Media:</strong>
+      <span class="media-container">
+        <a [href]="data.ticket.mediaUrl" target="_blank" rel="noopener noreferrer">
+          <img *ngIf="isImage(data.ticket.mediaUrl)" [src]="data.ticket.mediaUrl" alt="Ticket media"
+            class="media-preview" />
+          <video *ngIf="isVideo(data.ticket.mediaUrl)" [src]="data.ticket.mediaUrl" class="media-preview" muted>
+          </video>
+        </a>
+      </span>
+    </div>
+    </div>
+    </mat-dialog-content>
